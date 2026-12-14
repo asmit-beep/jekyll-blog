@@ -214,4 +214,4 @@ Their managed runner integrations can keep GitHub Actions orchestration. Depot a
 
 Depot, Blacksmith and Monk CI are all reasonable shortlist candidates, but the best fit depends on the bottleneck. **Depot** is a natural remote-build evaluation; **Blacksmith** is a natural persistent-cache and general-runner evaluation; **Monk CI** is a natural managed-runner, cache and AI-diagnostics evaluation. Pick the architecture that reduces time to a successful image at an acceptable cost, then validate security and support before expanding the rollout.
 
-Further reading: [GitHub Actions cost per build](../best-github-actions-runners-in-2026-price-speed-cache-compared/) and [Debug GitHub Actions failures](../debug-github-actions-failures-debug-logging-ssh-and-ai-tools/).
+Further reading: [GitHub Actions cost per build](../github-actions-cost-per-build/) and [Debug GitHub Actions failures](../debug-github-actions-failures-debug-logging-ssh-and-ai-tools/).

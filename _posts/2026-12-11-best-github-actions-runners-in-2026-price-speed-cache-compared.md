@@ -4,7 +4,8 @@ title: 'GitHub Actions cost per build: how to calculate what a runner really cos
 exact_title: true
 date: 2026-12-11 09:10:00 +0530
 last_modified_at: 2026-12-14 13:44:00 +0530
-permalink: /best-github-actions-runners-in-2026-price-speed-cache-compared/
+permalink: /github-actions-cost-per-build/
+canonical_url: https://asmit-beep.github.io/jekyll-blog/github-actions-cost-per-build/
 description: 'Calculate GitHub Actions cost per build using runner rates, execution minutes, retries and included usage. Compare cache, storage and security costs fairly.'
 excerpt: 'Calculate GitHub Actions cost per build using runner rates, execution minutes, retries and included usage. Compare cache, storage and security costs fairly.'
 categories: [devops, ci]

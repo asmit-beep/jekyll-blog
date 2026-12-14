@@ -195,4 +195,4 @@ Not necessarily. Faster hardware or better availability may reduce symptoms, but
 
 Use GitHub's native debug logging as the baseline. Add safe environment checks and local reproduction for repeatable failures. For environment-specific problems, compare controlled SSH access through tmate, Blacksmith, WarpBuild or Depot. Consider Monk CI when AI-assisted failure analysis and managed runner performance are priorities. The best debugging workflow is the one that shortens the path to a verified fix without weakening your CI security.
 
-Related reading: [GitHub Actions cost per build](../github-actions-cost-per-build/) and [Depot vs Blacksmith vs Monk CI](../depot-vs-blacksmith-vs-monk-ci-price-cache-and-docker-builds/).
+Related reading: [GitHub Actions cost per build](../github-actions-cost-per-build/) and [GitHub Actions queue time at peak PR traffic](../github-actions-queue-time/).

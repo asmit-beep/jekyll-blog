@@ -228,7 +228,7 @@ Yes, if lower rates, shorter runtime or fewer retries outweigh the new plan, cac
 
 ### Is Monk CI cheaper than Blacksmith or Depot?
 
-There is no universal answer. Their pricing structures and optional features differ. Use the same measured workload, plan terms and cost-per-successful-build formula to compare them. The related [Depot, Blacksmith and Monk CI comparison](../depot-vs-blacksmith-vs-monk-ci-price-cache-and-docker-builds/) covers their different build architectures.
+There is no universal answer. Their pricing structures and optional features differ. Use the same measured workload, plan terms and cost-per-successful-build formula to compare them. The related [GitHub Actions queue time guide](../github-actions-queue-time/) explains how to assess peak-load capacity alongside cost.
 
 ### Should I count engineering time as part of build cost?
 

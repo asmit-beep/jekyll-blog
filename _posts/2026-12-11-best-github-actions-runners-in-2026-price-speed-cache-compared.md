@@ -1,205 +1,241 @@
 ---
 layout: post
-title: 'Best GitHub Actions runners in 2026: price, speed, cache compared'
+title: 'GitHub Actions cost per build: how to calculate what a runner really costs'
+exact_title: true
 date: 2026-12-11 09:10:00 +0530
-description: 'Compare the best GitHub Actions runners for Linux CI: Monk CI, Blacksmith, Depot, WarpBuild and GitHub, with pricing, caching, security and benchmark criteria.'
-excerpt: 'Compare Monk CI, Blacksmith, Depot, WarpBuild and GitHub-hosted runners by workload, runner economics, cache architecture, security and migration effort.'
+last_modified_at: 2026-12-14 13:44:00 +0530
+permalink: /best-github-actions-runners-in-2026-price-speed-cache-compared/
+description: 'Calculate GitHub Actions cost per build using runner rates, execution minutes, retries and included usage. Compare cache, storage and security costs fairly.'
+excerpt: 'Calculate GitHub Actions cost per build using runner rates, execution minutes, retries and included usage. Compare cache, storage and security costs fairly.'
 categories: [devops, ci]
-tags: [github-actions-runners, managed-ci, monk-ci, blacksmith, depot, warpbuild]
+tags: [github-actions, ci-costs, runner-pricing, cost-per-build, cache]
 ---
 
-**The best GitHub Actions runners for a team depend on where its pipeline spends time and money.** Monk CI and Blacksmith are strong candidates to evaluate for managed Linux compute, cache acceleration and CI observability. Depot is particularly relevant when remote Docker builds and build caching dominate the workload. WarpBuild offers managed runners and options for teams that want greater control of their cloud deployment. Native GitHub-hosted runners remain a sensible baseline, especially when included minutes, platform compatibility or minimal vendor management matter.
+**GitHub Actions cost per build is the total cost of all runner attempts, cache and storage usage, remote builders and applicable plan charges, divided by the number of successful builds.** For a single runner rate, start with the billable minutes consumed by original jobs and retries, subtract eligible included minutes, multiply by the per-minute rate, and add remaining fees. Calculate this over a billing period, not just one successful run.
 
-There is no defensible universal fastest runner without measuring the same workflow on comparable infrastructure. This guide compares documented capabilities, explains how to calculate real cost per successful build, and provides a repeatable evaluation protocol for engineering teams.
+A runner that costs less per minute can still be more expensive if its jobs take longer, fail more often, or require extra storage. Conversely, a higher-priced machine can lower the cost of a successful build if it finishes sufficiently quickly.
 
-*Updated December 11, 2026. Editorial method: official product documentation and pricing references, plus illustrative calculations. No independent benchmark was performed for this article. Monk CI is included as requested in the editorial brief; all providers are evaluated on comparable criteria.*
+*Methodology: documented vendor billing terms and illustrative calculations, not independently measured product benchmarks. All examples use USD and are hypothetical unless a published rate is explicitly identified.*
 
-## Best GitHub Actions runners: quick comparison
+## What is the formula for GitHub Actions cost per build?
 
-| Provider | Best initial evaluation | Cache approach | Main caveat |
-| --- | --- | --- | --- |
-| [Monk CI](https://monkci.com/) | Linux CI with cache, observability and AI failure analysis | Co-located Actions cache and optional persistent Docker builder workflows | Confirm current plan allowances, supported architecture and AI credits |
-| [Blacksmith](https://www.blacksmith.sh/) | Teams seeking faster general-purpose GitHub Actions jobs | Managed dependency and Docker layer caching | Compare storage and add-on charges as well as runtime |
-| [Depot](https://depot.dev/docs/github-actions/overview) | Docker-heavy pipelines and teams using remote builders | Runner cache plus separate remote BuildKit service | Distinguish runner charges from container builder charges |
-| [WarpBuild](https://www.warpbuild.com/runners) | Teams requiring hosted or customizable runner configurations | Cache actions, Docker caching and optional persistence features | Verify hosting model, cache pricing and exact runner configuration |
-| [GitHub-hosted runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) | Teams prioritizing native compatibility and simple administration | Standard GitHub Actions cache and external build cache options | Larger runners and paid usage have separate pricing rules |
+**Calculate the total billable job minutes for the period, including failed attempts and retries, deduct the included minutes that actually apply, and multiply the remainder by the runner rate. Add subscription, storage, cache, remote builder and other usage charges. Divide the resulting total by the number of successful builds.**
 
-These are buyer-fit categories, not performance scores or an empirical ranking. Start with two providers that solve your biggest problem and include the existing GitHub runner as the control.
+For a single runner type with one uniform rate:
 
-## What are managed GitHub Actions runners?
+- **Total attempted minutes = initial attempts × average initial duration + retries × average retry duration.**
+- **Paid minutes = max(0, total attempted minutes − eligible included minutes).**
+- **Runner compute cost = paid minutes × per-minute rate.**
+- **Cost per successful build = (runner compute cost + allocated subscription + cache/storage + other charges) ÷ successful builds.**
 
-GitHub Actions separates workflow orchestration from execution. The workflow describes the triggers, jobs, dependencies and steps; a runner executes those jobs.
+If every attempt takes approximately the same time, an equivalent estimate is: total attempted minutes = number of initial builds × minutes per attempt × (1 + average additional retries per initial build).
 
-A managed runner provider supplies the execution infrastructure while the repository continues to use GitHub Actions. In many cases, migration involves installing a GitHub App, granting it appropriate repository access and changing the job's runner label. The workflow, pull request checks and GitHub orchestration may remain in place.
+A retry is an **additional attempt**, not the original attempt. If 100 builds each need one retry, count 200 attempts. If a workflow only reruns a failed job, count only the actual rerun minutes rather than charging for a full workflow again.
 
-A self-hosted runner is a broader concept. It can be operated by your own team, deployed through a tool like Actions Runner Controller, or managed by a third party. Buying managed compute generally transfers fleet provisioning and maintenance responsibilities, but it does not transfer every security or workflow responsibility.
+For different runner shapes or operating systems, calculate each SKU separately. If a plan provides a monetary credit instead of minutes, subtract the eligible credit from the applicable compute charges, not from the raw minutes. Don't subtract both minutes and their equivalent dollar value.
 
-GitHub's [runner selection guide](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/choose-the-runner-for-a-job) and [self-hosted runner reference](https://docs.github.com/en/actions/reference/runners/self-hosted-runners) explain labels and runner management.
+GitHub describes its [billing rules](https://docs.github.com/en/billing/concepts/product-billing/github-actions) and [runner prices](https://docs.github.com/en/billing/reference/actions-runner-pricing) in separate references. Use the billing rules that apply to your account and date.
 
-## 1. Monk CI: managed Linux runners with AI-assisted diagnostics
+## How do you calculate cost per successful build with real numbers?
 
-Monk CI is a GitHub Actions runner provider focused on compute performance, caching and developer feedback. Its [quickstart](https://monkci.com/docs/quickstart) describes installing its GitHub integration and migrating individual workflow jobs. Its [performance documentation](https://monkci.com/docs/performance) covers faster compute, Actions cache and Docker build caching.
+**For 1,000 initial builds, 100 additional retries, and 12 billable minutes per attempt, total usage is 13,200 minutes. With 3,000 eligible included minutes and a $0.006 per-minute rate, paid compute costs $61.20. If all 1,000 builds eventually succeed, compute costs about $0.0612 per successful build.**
 
-A useful distinction is that Monk CI also addresses the investigation that follows a failed run. Its [AI Log Summary](https://monkci.com/docs/agents/ai-log-summary) is designed to turn failure logs into a proposed root-cause analysis, while the [Debug Agent](https://monkci.com/docs/agents/debug-agent) provides a separate path for investigating a failure and proposing changes.
+Here is the full monthly example. The allowance and workload are illustrative, not a statement that every GitHub plan includes 3,000 minutes.
 
-**Best fit:** A Linux-focused engineering team that wants to measure runner acceleration, dependency cache performance and time to diagnose failed jobs together.
+| Input or calculation | Value |
+| --- | ---: |
+| Initial builds | 1,000 |
+| Additional retries | 100 |
+| Total attempts | 1,100 |
+| Billable minutes per attempt | 12 |
+| Total attempted minutes | 13,200 |
+| Eligible included minutes | 3,000 |
+| Paid minutes | 10,200 |
+| Per-minute rate | $0.006 |
+| Paid runner compute | $61.20 |
+| Successful builds | 1,000 |
+| Compute cost per successful build | $0.0612 |
+| Illustrative allocated plan cost | $20.00 |
+| Illustrative storage and cache costs | $5.00 |
+| Total attributable monthly cost | $86.20 |
+| Fully loaded cost per successful build | $0.0862 |
 
-**What to test:** CPU-intensive unit tests, a large dependency restore, a Docker rebuild and a deliberately failing test. Compare the useful diagnostic output and the amount of manual intervention required.
+GitHub's published pricing reference lists $0.006 per minute for the standard Linux 2-core x64 runner's paid usage. The plan allocation, cache fee, retry count and duration above are assumptions. They must be replaced with actual invoice and workload data.
 
-**Trade-offs:** Confirm architecture support, the exact cache features included in the plan, data-processing policies and AI credit consumption. Vendor-reported speedups are not a guarantee for every repository. See [Monk CI pricing](https://monkci.com/pricing).
+### What if some builds never succeed?
 
-## 2. Blacksmith: fast managed compute and persistent cache
+If 50 of the 1,000 initial builds ultimately fail, the successful-build denominator becomes 950. Assuming total attributable cost remains $86.20, the cost per successful build rises to $86.20 ÷ 950 = **$0.0907**, rounded to four decimal places.
 
-Blacksmith markets managed GitHub Actions runners with faster hardware, caching and observability. Its [product page](https://www.blacksmith.sh/) and [pricing page](https://www.blacksmith.sh/pricing) describe the available compute and cache-related features.
+Do not remove failed-run charges from the numerator. They are part of the cost of delivering working builds.
 
-For Docker workloads, its [setup-docker-builder action](https://github.com/useblacksmith/setup-docker-builder) configures a builder with access to the provider's persistent cache mechanism. Its technical explanation of [Docker build caching](https://www.blacksmith.sh/blog/the-physics-of-docker-build-caching) distinguishes persistent builder state from exporting layer blobs on each job.
+### What if retries are shorter than the original job?
 
-**Best fit:** Teams with general-purpose CI and container workloads that want to reduce fleet management and test a cache-centric workflow.
+Suppose initial attempts take 12 minutes and the 100 retries take only 4 minutes each. Usage becomes 12,400 minutes instead of 13,200. After the same illustrative 3,000-minute allowance, the compute charge becomes 9,400 × $0.006 = **$56.40**.
 
-**What to test:** Cold versus warm builds, cache-key isolation across repositories and branches, and the recovery behavior when a job fails. Check the provider's [SSH debugging explanation](https://www.blacksmith.sh/blog/ssh) if interactive diagnosis matters.
+Measure actual retry durations rather than assuming all retries are full-length builds.
 
-**Trade-offs:** The cost of persistent disks, Docker cache and static network configurations can be different from compute charges. Verify the current contract and storage behavior rather than extrapolating from a headline discount.
+## When is a faster or cheaper runner actually worth switching to?
 
-## 3. Depot: a runner provider and a remote build platform
+**A faster runner reduces compute cost only when its higher or lower per-minute rate, multiplied by actual execution time and retry usage, produces a smaller bill. Included usage and fixed fees can reverse the result. Compare total monthly cost per successful build before deciding whether a migration pays off.**
 
-Depot provides [managed GitHub Actions runners](https://depot.dev/docs/github-actions/overview) and a separate [remote container build service](https://depot.dev/docs/container-builds/overview). Its runner documentation describes fresh AWS instances selected according to the job's runner type and a network placement designed to work with its build services.
+The following two configurations are hypothetical, not named-provider benchmark results. Both deliver the same 1,000 successful builds.
 
-A remote builder is not merely a larger runner. The runner orchestrates workflow steps, while the builder executes the container build on separate infrastructure. This architecture can be valuable if container compilation, layer reuse or multi-platform builds are the principal bottleneck.
-
-**Best fit:** Teams with expensive image builds, repeated BuildKit work or a requirement to evaluate native builders for multiple architectures.
-
-**What to test:** Image build and push duration, image pull or load-back overhead for integration tests, cross-platform build output, cache reuse, and independent runner and builder charges.
-
-**Trade-offs:** Depot's runner service, remote Docker builds and Depot CI have different billing or feature boundaries. Do not price one as if it automatically includes unlimited usage of the others. See [Depot pricing](https://depot.dev/pricing).
-
-## 4. WarpBuild: managed compute and configurable cloud workflows
-
-WarpBuild offers [CI runners](https://www.warpbuild.com/products/ci/runners) and documents features for [caching](https://www.warpbuild.com/docs/ci/features/caching), runner tooling and persistent runner workflows.
-
-Its [Action-Debugger](https://www.warpbuild.com/docs/ci/tools/action-debugger) is an additional reason to evaluate it when interactive investigation matters. Teams considering hosted versus bring-your-own-cloud infrastructure should explicitly compare which features apply to each offering.
-
-**Best fit:** Platform teams that want to evaluate managed runner sizes, custom configurations or cloud-control requirements alongside performance.
-
-**What to test:** The time required to provision a clean job, cache restore time, network connectivity to approved private resources and the effort needed to manage custom images.
-
-**Trade-offs:** Storage, cache operations and snapshot-related features may create separate costs. Its [pricing](https://www.warpbuild.com/pricing) and [FAQ](https://www.warpbuild.com/faq) are the appropriate starting points for current rate and deployment questions.
-
-## 5. GitHub-hosted runners: the native baseline
-
-GitHub provides standard hosted runners and larger runner options. According to the [hosted runner reference](https://docs.github.com/en/actions/reference/runners/github-hosted-runners), most standard hosted jobs run in newly provisioned virtual machines; single-CPU configurations are an exception.
-
-GitHub's default is attractive because the workflow ecosystem, runner images and repository controls already integrate with the platform. Included minutes and free standard public-repository usage can make third-party compute economically unnecessary for some projects.
-
-**Best fit:** Teams with modest CI volume, straightforward builds, or an administrative preference for native GitHub infrastructure.
-
-**What to test:** Try a larger runner or improve cache configuration before assuming a third-party service is necessary. A CPU-bound workload can improve through more cores, but a network-bound workload may not.
-
-**Trade-offs:** Paid usage, concurrency and larger-runner eligibility depend on repository and account plans. Consult the [official runner pricing reference](https://docs.github.com/en/billing/reference/actions-runner-pricing).
-
-## How to compare runner pricing without misleading yourself
-
-Published prices are useful, but a nominal per-minute rate is not a complete CI bill. GitHub's rate table lists different prices for standard and larger runner SKUs. Third-party platforms can also have included minutes, size multipliers, plan minimums, cache fees, remote build charges or AI usage.
-
-| Provider | Pricing structure to check |
-| --- | --- |
-| GitHub | Runner SKU rate, included minutes, public/private repository rules and storage |
-| Monk CI | Plan allowances, runner-size multiplier, additional minutes, cache and AI usage |
-| Blacksmith | Compute rate, eligible free or included minutes, storage and optional networking |
-| Depot | Subscription allowance, GitHub Actions runner usage, remote Docker minutes and cache |
-| WarpBuild | Runner usage, cache storage/operations, snapshot features and hosting configuration |
-
-Monk CI's [current pricing listing](https://monkci.com/pricing) describes a 2-vCPU additional-minute rate starting at $0.004. GitHub's [pricing reference](https://docs.github.com/en/billing/reference/actions-runner-pricing) lists $0.006 per minute for its paid standard Linux 2-core x64 SKU. These are **rate examples, not complete monthly-plan comparisons**. Check the live pricing pages and your eligibility before buying.
-
-### A hypothetical cost-per-job calculation
-
-Suppose the baseline takes 12 minutes at $0.006/minute, and an alternative takes 8 minutes at $0.004/minute.
-
-| Item | Baseline | Alternative |
+| Monthly input | Configuration A | Configuration B |
 | --- | ---: | ---: |
-| Job runtime | 12 min | 8 min |
-| Illustrative rate | $0.006/min | $0.004/min |
-| Compute cost per execution | $0.072 | $0.032 |
-| Compute cost for 10,000 executions | $720 | $320 |
+| Initial builds | 1,000 | 1,000 |
+| Additional retries | 100 | 50 |
+| Billable minutes per attempt | 12 | 8 |
+| Total attempted minutes | 13,200 | 8,400 |
+| Included minutes | 3,000 | 1,000 |
+| Paid minutes | 10,200 | 7,400 |
+| Rate per paid minute | $0.006 | $0.004 |
+| Paid compute | $61.20 | $29.60 |
+| Allocated subscription | $20.00 | $49.00 |
+| Cache and storage | $5.00 | $12.00 |
+| Total monthly cost | $86.20 | $90.60 |
+| Cost per successful build | $0.0862 | $0.0906 |
 
-The illustrative compute-only saving is $400, or approximately 55.6%. This is not a measured Monk CI, Blacksmith or other vendor benchmark. It excludes allowances, billing rounding, cache, remote builds, failed retries and subscription charges.
+Configuration B saves $31.60 in paid compute, but its higher subscription and storage fees make it $4.40 more expensive overall. Its shorter runtime could still justify the premium for a team whose engineers wait on builds. Keep that productivity benefit separate from invoice savings.
 
-A realistic calculation is:
+### Break-even runtime for a larger runner
 
-**Monthly CI cost = subscription + billable runner compute + cache and storage + remote builder usage + AI usage + other paid add-ons.**
+When allowances and other charges are identical or excluded, compute-only break-even occurs when:
 
-To compare efficiency, divide total attributable cost by completed successful workflows. Include failed executions and retries in the numerator so instability does not disappear from the calculation.
+**New runtime ÷ old runtime = old rate ÷ new rate.**
 
-## Cache performance: a hit is not always fast
+If a job runs for 12 minutes at $0.006 per minute and a larger runner costs $0.012 per minute, the larger runner must finish in 6 minutes to tie the compute cost. At 5 minutes it costs $0.060 instead of $0.072; at 8 minutes it costs $0.096.
 
-A cache hit tells you that a reusable entry exists. It does not tell you that retrieving it is cheaper or faster than rebuilding.
+This rule assumes identical retry rates and no additional fees. It does not apply unchanged to tiered billing or materially different cache behavior.
 
-Dependency caching often involves downloading and extracting an archive. Docker layer caching may involve exporting and importing layers, preserving builder state or using a remote builder. Those mechanisms have different performance and security implications.
+## How do included minutes, parallel jobs and billing rounding affect cost?
 
-[Docker's cache backend documentation](https://docs.docker.com/build/cache/backends) describes external cache options including registry and GitHub Actions backends. Its [GitHub Actions cache documentation](https://docs.docker.com/build/cache/backends/gha/) also explains API rate-limiting considerations.
+**Included usage reduces only eligible compute charges, while parallel jobs consume their own runner time even if they finish sooner in wall-clock time. Billing increments can also increase charges for short jobs. Model each runner type and job separately, then reconcile the calculated usage with the provider invoice.**
 
-A team should record cache restore duration, cache save duration, bytes transferred, hit rate, and total build duration. Test a cache miss, a warm cache hit and a realistic change to dependencies. Never conclude that a provider has better caching based solely on a vendor-reported hit rate.
+GitHub documents job-level rounding to whole minutes for applicable hosted runner billing. A different provider may use a different billing increment. Use the relevant [runner pricing reference](https://docs.github.com/en/billing/reference/actions-runner-pricing) and the account's metered usage rather than assuming all platforms bill seconds in the same way.
 
-## Security: what to verify before installing a runner provider
+| Workflow design | Elapsed time, ignoring overhead | Combined job minutes |
+| --- | ---: | ---: |
+| One job taking 20 minutes | 20 min | 20 min |
+| Four parallel jobs taking 5 minutes each | 5 min | 20 min |
+| Four parallel jobs taking 7 minutes each, including repeated setup | 7 min | 28 min |
 
-Managed runner performance is only one part of procurement. A third-party runner processes source code, workflow commands and potentially temporary credentials. The design of the workflow remains your responsibility.
+At a hypothetical uniform $0.006/minute, the first two configurations each consume $0.12 in compute before allowances, while the third consumes $0.168. Parallelism saves waiting time, but repeating setup may increase the bill.
 
-| Security area | Evidence to request |
+Short jobs also need attention. If ten jobs each take 10 seconds and are individually rounded to a full minute, their billed duration is ten minutes, not 100 seconds. The exact billing increment is provider-specific.
+
+Treat monthly included compute as a shared resource. If other repositories consume it first, the allowance available to the workflow being evaluated may be lower than expected. For mixed-SKU plans, use the actual eligible credit or rate multiplier.
+
+## How does caching change the cost of a GitHub Actions build?
+
+**Caching lowers cost when the runner time avoided by reusing dependencies or Docker layers is worth more than cache retrieval, saving and storage charges. A cache hit alone does not establish savings. Measure restore and save times, compare them with rebuilding from scratch, and include any persistent storage or remote builder fees.**
+
+### Dependency cache break-even
+
+Assume a dependency install takes 4 minutes without caching. A warm cache takes 45 seconds to restore and another 15 seconds to process, avoiding 3 minutes of work per hit. A cold attempt takes 4 minutes plus 1 minute to save the new cache.
+
+At a hypothetical $0.006 per minute and 1,000 executions, with 800 hits and 200 misses:
+
+| Cache effect | Minutes |
+| --- | ---: |
+| Uncached installation total | 4,000 |
+| Cached hit time (800 × 1 min) | 800 |
+| Cached miss time (200 × 5 min) | 1,000 |
+| Total cached workflow time for this step | 1,800 |
+| Minutes saved | 2,200 |
+| Gross compute savings | $13.20 |
+
+If storage and cache operation charges add $8, net savings are $5.20. If they add $20, this cache configuration costs $6.80 more than clean installation. This calculation assumes all saved minutes would otherwise be billed, and ignores billing rounding differences.
+
+An Actions cache is not the same as a Docker layer cache. With Docker, a remote BuildKit builder can consume its own compute minutes while the runner waits. If both services are billed, include both. A persistent builder can avoid some cache export and import work, but retention and isolation policies can affect how often it actually helps.
+
+See [Docker's cache backend reference](https://docs.docker.com/build/cache/backends/) and [GitHub Actions cache backend guide](https://docs.docker.com/build/cache/backends/gha/) for implementation differences.
+
+Measure cold cache, warm cache, dependency changes and cache eviction. A high hit rate on a single branch is not enough to estimate costs across all repositories.
+
+## How do five runner providers affect the cost calculation?
+
+**GitHub, Blacksmith, Depot, Monk CI and WarpBuild all require different billing inputs. Rather than ranking them by advertised speed, compare paid minutes, included usage, storage, builder charges and optional features on the same workload. Each has a cost or operational limitation that can change the final result.**
+
+| Provider | Cost factor to model | Genuine weakness or trade-off |
+| --- | --- | --- |
+| [GitHub-hosted runners](https://docs.github.com/en/billing/reference/actions-runner-pricing) | SKU rates, eligible included compute, per-job rounding | Larger runners and repetitive cold setup can increase cost; native convenience does not guarantee the lowest bill. |
+| [Blacksmith](https://www.blacksmith.sh/pricing) | Compute rate, applicable included usage and persistent storage | Cache-dependent savings can disappoint on short or rarely repeated jobs; storage adds another cost variable. |
+| [Depot](https://depot.dev/pricing) | Runner usage, subscription and remote builder minutes | Remote container builds can introduce overlapping compute charges and image transfer overhead. |
+| [Monk CI](https://monkci.com/pricing) | Runner-size multipliers, plan allowances, cache and AI credits | Additional AI usage and plan fees can reduce compute savings, especially for small teams with limited usage; verify platform and architecture fit. |
+| [WarpBuild](https://www.warpbuild.com/pricing) | Runner size, cache operations, persistent storage and snapshots | Separate usage meters and optional infrastructure features make budgeting more complex. |
+
+Monk CI's public pricing page lists an additional-minute rate starting at $0.004 for a 2-vCPU Linux runner. This is an add-on rate, not an all-inclusive subscription cost. GitHub lists paid standard Linux 2-core x64 usage at $0.006 per minute. Neither figure establishes which service is cheaper for a given team.
+
+For all five, record the plan, eligible credits, exact runner shape, billing increment and all paid add-ons from current pricing terms. Treat an unconfirmed fee as unknown, not zero.
+
+## How does CI security affect the real cost of a runner?
+
+**Security changes CI cost through isolation, access controls, private networking, audit requirements and the potential expense of compromised jobs or credentials. A cheaper runner is not economical if it creates unacceptable incident risk. Compare security controls alongside actual infrastructure charges, and never treat weaker isolation as an automatic cost-saving opportunity.**
+
+| Security control | Cost or operational consequence |
 | --- | --- |
-| Job isolation | Fresh execution environment, tenant boundary and cleanup behavior |
-| Cache isolation | Repository, branch and trust-level access rules |
-| GitHub App | Exact requested permissions and repository scope |
-| Secrets | Handling, logging, masking, retention and network access |
-| Untrusted PRs | Whether untrusted jobs are isolated from privileged jobs and caches |
-| Audit and compliance | Applicable audit reports, scope, retention and incident procedures |
-| Migration | Ability to revoke integration access and restore the previous runner |
+| Fresh job environments | Setup time may increase, but persistent contamination risk is reduced. |
+| Cache separation by trust level | May reduce hit rates and increase storage; prevents unsafe cross-boundary reuse. |
+| Least-privilege credentials | Requires setup and maintenance, but limits the consequences of compromised jobs. |
+| Private networking | May introduce dedicated connectivity or data-transfer charges. |
+| Audit logs and retention | May require additional storage or higher-tier features. |
+| Human review of AI-generated fixes | Adds review time but can prevent unsafe or incorrect automated changes. |
 
-GitHub warns that persistent self-hosted environments can be compromised by untrusted workflow code. Read its [secure use guidance](https://docs.github.com/en/actions/reference/security/secure-use) and keep permissions narrow even when using managed infrastructure.
+GitHub's [secure use reference](https://docs.github.com/en/actions/reference/security/secure-use) explains the risks associated with untrusted code, secrets and self-hosted runner environments. The workload and trust model should determine the required controls before cost optimization begins.
 
-Ask Monk CI, Blacksmith, Depot and WarpBuild the same questions. A vendor's security certification is not a substitute for checking whether your specific workflow configuration and selected service are in scope.
+Avoid speculative dollar estimates of breach risk. Instead, identify required controls, obtain vendor evidence and budget for the work needed to satisfy them. No provider should be considered a passing option until it meets those requirements.
 
-## How to benchmark high-performance GitHub Actions runners
+## How can you measure cost per build before changing providers?
 
-Use the same commit, runner architecture, operating system version, workflow inputs, test count and dependency versions. Record the actual CPU, available memory and storage characteristics rather than relying on the number of vCPUs alone.
+**Run the same workflow on comparable runner configurations using a fixed commit, architecture, toolchain and cache condition. Record billed execution time, retries, successful completions, cache and builder usage, and plan allocations. Compare median and slower-tail completion times alongside actual cost per successful build, not only the fastest recorded run.**
 
-Run at least these experiments:
+Use the existing runner as a control and pilot one or two candidates. Keep the test environment as consistent as possible.
 
-1. Clean dependency installation with cold cache.
-2. Repeat dependency installation with warm cache.
-3. CPU-intensive tests or compilation.
-4. Docker image build with no layer reuse.
-5. Docker image build after a small source-code change.
-6. A burst of parallel jobs at a realistic time of day.
+1. Select representative test, compilation and Docker workflows.
+2. Record the runner SKU, billing increment, and available allowance.
+3. Measure initial attempts and retries separately.
+4. Test cold and warm cache states and a dependency change.
+5. Track billed job minutes separately from queue and elapsed time.
+6. Include storage, remote builder usage and optional AI charges.
+7. Reconcile estimates with the usage dashboard or invoice.
 
-Repeat each test enough times to identify variation; ten repetitions per condition are a useful initial pilot, not a guarantee of statistical significance. Randomize or alternate the provider order so a temporary network or dependency outage does not unfairly affect one platform.
+A spreadsheet can use these columns: provider, workflow, runner SKU, initial billable minutes, retry billable minutes, eligible credit, compute charge, allocated fixed charges, cache and storage, remote builder, other charges, and successful builds.
 
-Collect queue delay, setup duration, execution duration, cache transfer, failure rate, compute cost and total workflow completion time. Report the median and slower-tail observations; do not pick only the fastest run.
+A monthly report should show both marginal compute cost and fully allocated cost. For a provider used by many repositories, allocate fixed fees consistently, for example in proportion to paid or total runner usage. Document the method so it is comparable across billing periods.
 
-## Frequently asked questions
+The operational metric to track beside cost is time to a validated result. A faster failure followed by three retries is not necessarily a better developer experience. See the related [GitHub Actions failure debugging guide](../debug-github-actions-failures-debug-logging-ssh-and-ai-tools/) for diagnosis and retry reduction.
 
-### Which GitHub Actions runner provider is the fastest?
+## Frequently asked questions about GitHub Actions build costs
 
-There is no universal answer. Performance depends on CPU, memory, cache state, job parallelism, network latency and queue availability. Monk CI, Blacksmith, Depot and WarpBuild are relevant candidates; compare them on your own pipeline.
+**GitHub Actions build costs depend on paid execution minutes, plan entitlements, workload duration, retries and optional infrastructure. The most useful comparison is cost per successful build, measured over the same time period and with equivalent workloads. These questions address common mistakes in calculating the cost of individual jobs and workflows.**
 
-### Are managed GitHub Actions runners cheaper?
+### Is cost per build the same as cost per runner minute?
 
-They can be, particularly if a lower rate is combined with shorter runtime. Included GitHub minutes, storage, plan fees and remote build charges can change the result.
+No. A runner minute is a billing unit; cost per build includes the time consumed by all relevant job attempts, plus applicable fees. A cheaper minute does not necessarily produce a cheaper build.
 
-### Can I switch providers without rewriting GitHub Actions?
+### Do failed GitHub Actions jobs cost money?
 
-Often a managed runner migration begins with an integration and a runner-label change. Specialized cache actions, architectures, permissions or custom images can require additional edits. Test one low-risk job first.
+Failed and rerun jobs can consume billable runner time. Whether there is an additional cash charge depends on allowances, repository eligibility and the selected billing model. Count the actual usage rather than assuming failures are free.
 
-### Which runner is best for Docker builds?
+### How much does a 10-minute GitHub Actions build cost?
 
-Depot is particularly relevant when a remote BuildKit architecture makes sense. Monk CI and Blacksmith are relevant for managed runners with persistent Docker cache workflows. WarpBuild and native GitHub runners are useful comparison points. Benchmark cold and warm builds.
+At $0.006 per minute, a single job using exactly ten billed minutes costs $0.06 in gross compute before credits or other charges. A workflow with multiple parallel jobs or retries can cost more.
 
-### What is the best managed runner for a small team?
+### Can switching to a managed runner reduce the bill?
 
-Start with the existing GitHub runner, Monk CI and one alternative that addresses the main bottleneck. Evaluate total cost, support, migration effort and actual time saved rather than choosing the platform with the highest advertised speedup.
+Yes, if lower rates, shorter runtime or fewer retries outweigh the new plan, cache and storage charges. Compare against current native GitHub costs after eligible included usage.
 
-## Final verdict
+### Is Monk CI cheaper than Blacksmith or Depot?
 
-For Linux CI, compare Monk CI and Blacksmith when general runner performance, caching and feedback are priorities; include Depot when container builds need a separate execution architecture; evaluate WarpBuild for configuration and hosting needs; and retain GitHub's native runners as the baseline.
+There is no universal answer. Their pricing structures and optional features differ. Use the same measured workload, plan terms and cost-per-successful-build formula to compare them. The related [Depot, Blacksmith and Monk CI comparison](../depot-vs-blacksmith-vs-monk-ci-price-cache-and-docker-builds/) covers their different build architectures.
 
-The best GitHub Actions runners are the ones that reduce **time to a reliable result and total cost per successful workflow** without compromising security or portability.
+### Should I count engineering time as part of build cost?
 
-Related guides: [Debug GitHub Actions failures](../debug-github-actions-failures-debug-logging-ssh-and-ai-tools/) and [Depot vs Blacksmith vs Monk CI](../depot-vs-blacksmith-vs-monk-ci-price-cache-and-docker-builds/).
+Track it separately from the infrastructure invoice. Faster feedback can have business value, but a shorter elapsed build does not automatically translate into equal recovered productive time.
+
+## Final takeaway
+
+**The right runner is the one that delivers a reliable build at an acceptable fully loaded cost, not simply the lowest advertised price per minute. Count retries, deduct eligible included usage, include storage and additional services, and divide by successful builds. Apply the same security requirements to every candidate.**
+
+Start with a month of actual CI usage, model a candidate's pricing, then run a small pilot. If a migration lowers cost without weakening security or reliability, expand it. If it only reduces one billing line while increasing total cost, reconsider the investment.
+
